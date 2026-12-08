@@ -3,6 +3,7 @@ using AnimatorFactory.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TabView = AnimatorFactory.Core.UI.TabView;
 
 namespace AnimatorFactory
 {
