@@ -69,7 +69,7 @@ namespace AnimatorFactory
             container.Add(child: _mainTabView);
         }
 
-        static void LoadConfiguration()
+        public static void LoadConfiguration()
         {
             string[] guids = AssetDatabase.FindAssets(filter: "t:Configuration");
 

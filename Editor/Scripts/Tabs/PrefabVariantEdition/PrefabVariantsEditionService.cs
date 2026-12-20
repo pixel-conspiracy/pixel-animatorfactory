@@ -91,12 +91,12 @@ namespace AnimatorFactory.PrefabVariants
                 return;
             }
 
-            AnimatorOverrideController overrideController = new(controller: originalController);
+            AnimatorOverrideController newOverrideController = new(controller: originalController);
             List<KeyValuePair<AnimationClip, AnimationClip>> overrides = new List<
                 KeyValuePair<AnimationClip, AnimationClip>
             >();
 
-            overrideController.GetOverrides(overrides: overrides);
+            newOverrideController.GetOverrides(overrides: overrides);
 
             List<KeyValuePair<AnimationClip, AnimationClip>> newAnimationClips = GetNewAnimationClips(
                 variant: prefabVariant,
@@ -106,51 +106,35 @@ namespace AnimatorFactory.PrefabVariants
                 fallbackSpritePath: prefabVariant.fallbackSpritePath
             );
 
-            overrideController.ApplyOverrides(overrides: newAnimationClips);
             string overrideControllerName = $"{prefabVariant.name}_AnimatorOverride";
-            overrideController.name = overrideControllerName;
-
-            RemoveExistingSubAssetByName(
+            AnimatorOverrideController existingOverrideController = FindSubAsset<AnimatorOverrideController>(
                 mainAsset: prefabVariant.gameObject,
-                assetName: overrideControllerName,
-                assetType: typeof(AnimatorOverrideController)
+                assetName: overrideControllerName
             );
+            AnimatorOverrideController overrideController = existingOverrideController ?? newOverrideController;
+            overrideController.runtimeAnimatorController = newOverrideController.runtimeAnimatorController;
+            overrideController.name = overrideControllerName;
+            overrideController.ApplyOverrides(overrides: newAnimationClips);
 
-            AssetDatabase.AddObjectToAsset(objectToAdd: overrideController, assetObject: prefabVariant.gameObject);
+            if (existingOverrideController == null)
+            {
+                AssetDatabase.AddObjectToAsset(objectToAdd: overrideController, assetObject: prefabVariant.gameObject);
+            }
+            else
+            {
+                EditorUtility.SetDirty(target: overrideController);
+            }
+
             variantAnimator.runtimeAnimatorController = overrideController;
             PrefabUtility.RecordPrefabInstancePropertyModifications(targetObject: originalAnimator);
         }
 
-        static void RemoveExistingSubAssetByName(GameObject mainAsset, string assetName, Type assetType)
+        static T FindSubAsset<T>(GameObject mainAsset, string assetName) where T : Object
         {
-            Object[] subAssets =
-                AssetDatabase.LoadAllAssetsAtPath(assetPath: AssetDatabase.GetAssetPath(assetObject: mainAsset));
-
-            foreach (Object subAsset in subAssets)
-            {
-                if (subAsset == null)
-                {
-                    continue;
-                }
-
-                if (subAsset == mainAsset)
-                {
-                    continue;
-                }
-
-                bool nameMatches = subAsset.name == assetName;
-                bool typeMatches = assetType.IsInstanceOfType(o: subAsset);
-
-                if (!nameMatches || !typeMatches)
-                {
-                    continue;
-                }
-
-                Debug.Log(message: $"Removing existing {assetType.Name}: {assetName}");
-                AssetDatabase.RemoveObjectFromAsset(objectToRemove: subAsset);
-                Object.DestroyImmediate(obj: subAsset, allowDestroyingAssets: true);
-                break;
-            }
+            return AssetDatabase
+                .LoadAllAssetsAtPath(assetPath: AssetDatabase.GetAssetPath(assetObject: mainAsset))
+                .OfType<T>()
+                .FirstOrDefault(predicate: subAsset => subAsset != mainAsset && subAsset.name == assetName);
         }
 
         static List<KeyValuePair<AnimationClip, AnimationClip>> GetNewAnimationClips(
@@ -307,12 +291,7 @@ namespace AnimatorFactory.PrefabVariants
                 }
 
                 string stem = Path.GetFileNameWithoutExtension(path: path);
-                AnimatorState owner = states
-                    .Where(predicate: state =>
-                        stem == state.name
-                        || stem.EndsWith(value: "_" + state.name, comparisonType: StringComparison.Ordinal))
-                    .OrderByDescending(keySelector: state => state.name.Length)
-                    .FirstOrDefault();
+                AnimatorState owner = FindOwnerState(spriteFileStem: stem, states: states);
 
                 if (owner == null)
                 {
@@ -351,6 +330,16 @@ namespace AnimatorFactory.PrefabVariants
                     spriteDict[key: state.name] = new List<Sprite> { fallbackSprite };
                 }
             }
+        }
+
+        public static AnimatorState FindOwnerState(string spriteFileStem, IEnumerable<AnimatorState> states)
+        {
+            return states
+                .Where(predicate: state =>
+                    spriteFileStem == state.name
+                    || spriteFileStem.EndsWith(value: "_" + state.name, comparisonType: StringComparison.Ordinal))
+                .OrderByDescending(keySelector: state => state.name.Length)
+                .FirstOrDefault();
         }
 
         static Dictionary<AnimationClip, string> CreateClipToStateMapping(List<AnimatorState> states)
