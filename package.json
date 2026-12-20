@@ -1,10 +1,14 @@
 {
-  "name": "com.kamilkosowski.animatorfactory",
-  "version": "0.0.1",
-  "displayName": "Animator Factory",
-  "description": "A Unity Editor tool for managing sprite animations, animator states, and quick alteration of prefab variant animations. Streamlines the creation and management of 2D character animations and their variants.",
-  "unity": "2021.3",
-  "dependencies": {},
+  "name": "com.pixel.animatorfactory",
+  "version": "1.0.0",
+  "displayName": "Pixel Animator Factory",
+  "description": "Editor tool for 2D sprite animation: slices sprite sheets into animation clips, fills Animator states from sprite folders and generates Animator Override Controllers for prefab variants.",
+  "unity": "6000.0",
+  "author": {
+    "name": "Pixel Conspiracy"
+  },
+  "documentationUrl": "https://github.com/pixel-conspiracy/pixel-animatorfactory/blob/main/README.md",
+  "changelogUrl": "https://github.com/pixel-conspiracy/pixel-animatorfactory/blob/main/CHANGELOG.md",
   "keywords": [
     "animation",
     "sprite",
@@ -14,10 +18,14 @@
     "editor",
     "tool"
   ],
-  "author": {
-    "name": "Kamil Kosowski",
-    "email": "kosowski.ka@gmail.com"
+  "dependencies": {
+    "com.unity.2d.sprite": "1.0.0"
   },
-  "type": "tool",
-  "hideInEditor": false
+  "samples": [
+    {
+      "displayName": "Pixel Art Sample",
+      "description": "A base character with sprite sheets, an Animator and two prefab variants.",
+      "path": "Samples~/PixelArtSample"
+    }
+  ]
 }
